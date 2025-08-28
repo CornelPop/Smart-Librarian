@@ -1,0 +1,41 @@
+# === Frontend (React / Vite) ===
+node_modules/
+dist/
+build/
+.cache/
+*.log
+*.lock
+*.tmp
+
+# IDE configs
+.idea/
+.vscode/
+
+# === Backend (Python) ===
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.sqlite3
+*.db
+
+# Virtual environments
+venv/
+env/
+newenv/
+*.env
+
+# Local database & cache
+chroma_db/
+*.db
+*.sqlite
+
+# Logs
+*.log
+
+# === General ===
+.DS_Store
+Thumbs.db
+
+# Keep .gitignore itself
+!.gitignore
