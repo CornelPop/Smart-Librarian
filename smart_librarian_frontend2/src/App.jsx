@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, {useState, useEffect, useRef} from "react";
+import {motion} from "framer-motion";
+import SpeakButton from "./components/SpeakButton.jsx";
 
 function App() {
     const [messages, setMessages] = useState([]);
@@ -7,29 +9,74 @@ function App() {
     const [chatHistory, setChatHistory] = useState([]);
     const [currentChatId, setCurrentChatId] = useState(null);
     const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [listening, setListening] = useState(false);
+    const recognitionRef = useRef(null);
 
-    // Mock chat history for demo purposes
+    useEffect(() => {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            console.warn("Speech Recognition API not supported in this browser.");
+            return;
+        }
+
+        const recognition = new SpeechRecognition();
+        recognition.lang = "en-US";
+        recognition.interimResults = false;
+        recognition.continuous = false;
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            setInput(transcript);
+        };
+
+        recognition.onend = () => setListening(false);
+
+        recognitionRef.current = recognition;
+    }, []);
+
+    const toggleListening = () => {
+        if (!recognitionRef.current) return;
+        if (listening) {
+            recognitionRef.current.stop();
+            setListening(false);
+        } else {
+            recognitionRef.current.start();
+            setListening(true);
+        }
+    };
+
+
     const mockChatHistory = [
-        { id: 1, title: "Science Fiction Recommendations", lastMessage: "Looking for some good sci-fi books", timestamp: "2h ago" },
-        { id: 2, title: "Mystery Novels Discussion", lastMessage: "What are your thoughts on Agatha Christie?", timestamp: "1d ago" },
-        { id: 3, title: "Historical Fiction Query", lastMessage: "Books about World War II", timestamp: "3d ago" },
-        { id: 4, title: "Fantasy Book Series", lastMessage: "Epic fantasy like Lord of the Rings", timestamp: "1w ago" },
+        {
+            id: 1,
+            title: "Science Fiction Recommendations",
+            lastMessage: "Looking for some good sci-fi books",
+            timestamp: "2h ago"
+        },
+        {
+            id: 2,
+            title: "Mystery Novels Discussion",
+            lastMessage: "What are your thoughts on Agatha Christie?",
+            timestamp: "1d ago"
+        },
+        {id: 3, title: "Historical Fiction Query", lastMessage: "Books about World War II", timestamp: "3d ago"},
+        {id: 4, title: "Fantasy Book Series", lastMessage: "Epic fantasy like Lord of the Rings", timestamp: "1w ago"},
     ];
 
     const sendMessage = async () => {
         if (!input.trim()) return;
 
-        // Show user message
-        const newMessage = { sender: "user", text: input };
+        const newMessage = {sender: "user", text: input};
         setMessages((prev) => [...prev, newMessage]);
 
         try {
+            setInput("Wait...");
             const response = await fetch("http://localhost:8000/chat", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify({ username, question: input })
+                body: JSON.stringify({username, question: input})
             });
 
             if (!response.ok) throw new Error("Failed to fetch");
@@ -38,13 +85,13 @@ function App() {
 
             setMessages(prev => [
                 ...prev,
-                { sender: "bot", text: `${data.recommendation}\n\n📖 ${data.summary}` }
+                {sender: "bot", text: `${data.recommendation}\n\n📖 ${data.summary}`}
             ]);
         } catch (error) {
             console.error(error);
             setMessages(prev => [
                 ...prev,
-                { sender: "bot", text: "Sorry, I encountered an error. Please try again." }
+                {sender: "bot", text: "Sorry, I encountered an error. Please try again."}
             ]);
         }
 
@@ -67,8 +114,8 @@ function App() {
         setCurrentChatId(chatId);
         // In a real app, you'd load the messages for this chat
         setMessages([
-            { sender: "user", text: "Sample message from selected chat" },
-            { sender: "bot", text: "This would be the conversation history for the selected chat." }
+            {sender: "user", text: "Sample message from selected chat"},
+            {sender: "bot", text: "This would be the conversation history for the selected chat."}
         ]);
     };
 
@@ -79,7 +126,8 @@ function App() {
     return (
         <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
             {/* Sidebar */}
-            <div className={`${sidebarOpen ? 'w-80' : 'w-0'} transition-all duration-300 overflow-hidden bg-gray-100 dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col`}>
+            <div
+                className={`${sidebarOpen ? 'w-80' : 'w-0'} transition-all duration-300 overflow-hidden bg-gray-100 dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col`}>
                 {/* Sidebar Header */}
                 <div className="p-4 border-b border-gray-200 dark:border-gray-700">
                     <button
@@ -157,7 +205,8 @@ function App() {
                 {/* Messages Area */}
                 <div className="flex-1 overflow-y-auto p-4 space-y-4">
                     {messages.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center h-full text-gray-500 dark:text-gray-400">
+                        <div
+                            className="flex flex-col items-center justify-center h-full text-gray-500 dark:text-gray-400">
                             <div className="text-6xl mb-4 opacity-50">📚</div>
                             <h2 className="text-2xl font-medium mb-2">Welcome to Smart Librarian</h2>
                             <p className="text-center max-w-md">
@@ -172,7 +221,8 @@ function App() {
                                 className={`flex gap-4 ${message.sender === "user" ? "justify-end" : "justify-start"}`}
                             >
                                 {message.sender === "bot" && (
-                                    <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <div
+                                        className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
                                         <span className="text-white text-sm">📚</span>
                                     </div>
                                 )}
@@ -186,9 +236,13 @@ function App() {
                                     <div className="whitespace-pre-wrap text-sm leading-relaxed">
                                         {message.text}
                                     </div>
+                                    {message.sender === "bot" && <div className="mt-3">
+                                        <SpeakButton text={message.text}/>
+                                    </div>}
                                 </div>
                                 {message.sender === "user" && (
-                                    <div className="w-8 h-8 bg-gray-400 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <div
+                                        className="w-8 h-8 bg-gray-400 rounded-full flex items-center justify-center flex-shrink-0">
                                         <span className="text-white text-sm font-medium">
                                             {username.charAt(0).toUpperCase()}
                                         </span>
@@ -211,15 +265,35 @@ function App() {
                                     placeholder="Ask about books, get recommendations..."
                                     className="w-full p-4 pr-12 border border-gray-200 dark:border-gray-600 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-gray-100 max-h-32"
                                     rows={1}
-                                    style={{ minHeight: '52px' }}
+                                    style={{minHeight: '52px'}}
                                 />
-                                <button
-                                    onClick={sendMessage}
-                                    disabled={!input.trim()}
-                                    className="absolute right-3 top-1/2 transform -translate-y-1/2 p-2 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-lg transition-colors"
-                                >
-                                    <span className="text-sm">➤</span>
-                                </button>
+                                <div className="absolute right-3 top-1/2 -translate-y-1/2 transform flex gap-2">
+                                    <motion.button
+                                        onClick={toggleListening}
+                                        whileTap={{ scale: 0.9 }}
+                                        className={`p-2 rounded-xl text-white transition-colors ${
+                                            listening ? "bg-red-500" : "bg-gray-400 hover:bg-gray-500"
+                                        }`}
+                                        title={listening ? "Stop voice input" : "Start voice input"}
+                                    >
+                                        {listening ? "🛑" : "🎤"}
+                                    </motion.button>
+
+                                    <motion.button
+                                        onClick={sendMessage}
+                                        disabled={!input.trim()}
+                                        whileTap={{ scale: 1.05 }}
+                                        whileHover={{ scale: input.trim() ? 1.03 : 1 }}
+                                        className={`p-2 rounded-xl text-white transition-colors ${
+                                            input.trim()
+                                                ? "bg-blue-500 hover:bg-blue-600"
+                                                : "bg-gray-300 cursor-not-allowed"
+                                        }`}
+                                    >
+                                        ➤
+                                    </motion.button>
+                                </div>
+
                             </div>
                         </div>
                         <div className="text-xs text-gray-500 dark:text-gray-400 mt-2 text-center">
